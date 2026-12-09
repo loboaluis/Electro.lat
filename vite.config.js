@@ -7,7 +7,7 @@ function geminiChatEndpoint(apiKey) {
     res.setHeader('Cache-Control', 'no-store')
     if (!apiKey) {
       res.statusCode = 503
-      res.end(JSON.stringify({ error: 'Gemini no está configurado. Añade GEMINI_API_KEY al archivo .env del servidor y reinicia.' }))
+      res.end(JSON.stringify({ error: 'Gemini no está configurado. Añade GEMINI_API_KEY al archivo .env.local del servidor y reinicia.' }))
       return
     }
     let raw = ''

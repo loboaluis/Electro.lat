@@ -29,6 +29,10 @@ El botón flotante de chat abre la vista de cliente de demostración. En **Chats
 
 Para habilitar Gemini en desarrollo, copia `.env.example` como `.env.local`, agrega tu clave de Google AI Studio en `GEMINI_API_KEY` y reinicia `npm run dev`. Selecciona **IA de Gemini + reglas** en Configuración. El endpoint de Vite envía la solicitud desde el servidor usando el encabezado `x-goog-api-key`, conforme a [la referencia oficial de Gemini](https://ai.google.dev/api/generate-content); la clave no llega al navegador. Gemini recibe el mensaje y el nombre/servicio asociado para redactar respuestas. Si no está configurado o falla, se usan las reglas y el mensaje alternativo. Para producción, aloja este endpoint en el backend del sitio y configura la clave como secreto del servidor.
 
+## Instalar como aplicación (PWA)
+
+La app incluye manifiesto, iconos adaptables y caché del shell para abrirla como aplicación instalada. En Android/Chrome o escritorio, abre el sitio HTTPS y usa **Instalar aplicación** o **Añadir a pantalla de inicio**. En iPhone/iPad, abre el sitio en Safari, toca **Compartir → Añadir a pantalla de inicio**. La PWA necesita HTTPS (Cloudflare lo proporciona para el dominio publicado); el service worker se registra en producción y no en `npm run dev`. La caché guarda solo los archivos de interfaz; los datos privados y las llamadas a Supabase/Gemini no se almacenan para uso sin conexión.
+
 ## Activar Supabase (cuentas y solicitudes)
 
 1. Copia `.env.example` a `.env.local` en la raíz y completa `VITE_SUPABASE_URL` y `VITE_SUPABASE_PUBLISHABLE_KEY` con los datos de tu proyecto. Reinicia `npm run dev` después de guardar.

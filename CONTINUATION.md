@@ -77,3 +77,19 @@ Crear en etapas un portal para Electrotech en `electrotech.lat`: el administrado
 - Añadida migración `supabase/update-registration-fields.sql` para la base existente; actualizar también `schema.sql` para proyectos nuevos. Ejecutar la migración existente antes de volver a iniciar sesión con la app actualizada.
 - La configuración del bot/chat sigue en `localStorage`; no es necesaria para el registro y requiere una etapa propia para persistir y compartir ajustes con Supabase. Mensajes y chat tampoco se sincronizan entre cuentas aún.
 - `npm run build` correcta.
+
+## Gemini configurado y PWA — 9 dic. 2026
+
+- La clave de Gemini proporcionada por el usuario se guardó únicamente como `GEMINI_API_KEY` en `.env.local`, que está ignorado por Git. No se incluyó en código ni en `dist/`; reiniciar Vite para que el servidor la lea.
+- Añadido manifiesto PWA, iconos PNG (incluido maskable y Apple touch icon), metadatos iOS y registro de service worker solo en producción.
+- El service worker almacena el shell y los recursos estáticos para la apertura de la interfaz; excluye APIs y datos privados de Supabase/Gemini. No habilita operaciones offline ni envío de datos sin conexión.
+- Documentada instalación desde Android/Chrome, escritorio e iOS Safari. Publicación debe usar HTTPS; el dominio bajo Cloudflare puede servirla de forma segura una vez desplegada.
+- Verificación: `npm run build` correcta; manifiesto y service worker presentes en `dist`; la clave no aparece en los recursos compilados; `.env.local` está ignorado.
+
+## Recuperación de contraseña — 9 dic. 2026
+
+- Quitado el texto inferior de privacidad sobre Supabase en registro/login.
+- Añadido enlace ¿Olvidaste tu contraseña?: solicita recuperación usando el correo y envía el enlace con `redirectTo` al dominio actual vía Supabase Auth.
+- Se maneja el evento `PASSWORD_RECOVERY` y muestra formulario para nueva contraseña con confirmación, ojo de visibilidad y aviso de Bloq Mayús. Al actualizar, se cierra la sesión y vuelve al acceso con confirmación.
+- El mensaje de solicitud evita confirmar si el correo está registrado. El enlace requiere que el origen (localhost o dominio publicado) esté permitido en Supabase Authentication → URL Configuration.
+- `npm run build` correcta.

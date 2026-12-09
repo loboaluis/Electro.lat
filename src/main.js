@@ -198,9 +198,19 @@ async function loadAuthProfile(session) {
 
 function renderAuthScreen() {
   const registering = authMode === 'register'
+  const requestingReset = authMode === 'recovery'
+  const settingNewPassword = authMode === 'update-password'
+  const login = authMode === 'login'
   const passwordInput = (id, name, label, autocomplete) => `<label class="form-label">${label}<div class="password-field"><input class="form-input" id="${id}" type="password" name="${name}" autocomplete="${autocomplete}" minlength="8" required placeholder="Mínimo 8 caracteres"><button type="button" class="password-visibility" data-toggle-password="${id}" aria-label="Mostrar ${label.toLowerCase()}">${icon('eye',17)}</button></div><small class="caps-lock-notice" id="${id}-caps" role="status" hidden>Bloq Mayús está activado.</small></label>`
-  document.querySelector('#app').innerHTML = `<main class="auth-layout"><section class="auth-card"><a class="brand auth-brand" href="#">${logoMark()}<span class="brand-name">${escapeHtml(state.brand)}<small>PORTAL DE SERVICIO</small></span></a><div class="auth-heading"><span class="eyebrow">${registering ? 'NUEVA CUENTA' : 'BIENVENIDO DE NUEVO'}</span><h1>${registering ? 'Crea tu cuenta' : 'Inicia sesión'}</h1><p>${registering ? 'Regístrate para solicitar y seguir tus reparaciones.' : 'Accede a tus servicios y conversaciones.'}</p></div><form class="auth-form" id="auth-form">${registering ? `<div class="auth-name-hint">Completa tu nombre, el de tu empresa o ambos.</div><label class="form-label">Nombre completo <span class="optional-label">opcional</span><input class="form-input" name="full_name" autocomplete="name" minlength="2" placeholder="Tu nombre"></label><label class="form-label">Nombre de empresa <span class="optional-label">opcional</span><input class="form-input" name="company_name" autocomplete="organization" maxlength="120" placeholder="Tu empresa"></label><label class="form-label">Teléfono<input class="form-input" name="phone" type="tel" autocomplete="tel" required maxlength="30" placeholder="Tu teléfono de contacto"></label><label class="form-label">Dirección <span class="optional-label">opcional</span><input class="form-input" name="address" autocomplete="street-address" maxlength="240" placeholder="Dirección de servicio"></label>` : ''}<label class="form-label">Correo electrónico<input class="form-input" type="email" name="email" autocomplete="email" required placeholder="nombre@correo.com"></label>${passwordInput('auth-password','password','Contraseña',registering ? 'new-password' : 'current-password')}${registering ? `${passwordInput('auth-confirm-password','confirm_password','Confirmar contraseña','new-password')}<label class="form-label">Moneda de tu perfil<select class="form-input" name="currency">${currencyOptions.replace('value="EUR"', 'value="EUR" selected')}</select><small class="field-hint">La usaremos en tus cotizaciones y recibos.</small></label>` : ''}${authError ? `<div class="auth-feedback error">${escapeHtml(authError)}</div>` : ''}${authMessage ? `<div class="auth-feedback success">${escapeHtml(authMessage)}</div>` : ''}<button class="button primary auth-submit" type="submit" ${authBusy ? 'disabled' : ''}>${authBusy ? 'Un momento…' : registering ? 'Crear cuenta' : 'Entrar'} ${icon('arrow',16)}</button></form><button class="auth-switch" data-auth-switch>${registering ? '¿Ya tienes una cuenta? Inicia sesión' : '¿Eres nuevo? Crea una cuenta'}</button><p class="auth-privacy">Tu contraseña la gestiona Supabase Auth; Electrotech no la guarda.</p></section></main>`
-  document.querySelector('[data-auth-switch]')?.addEventListener('click', () => { authMode = registering ? 'login' : 'register'; authError = ''; authMessage = ''; renderAuthScreen() })
+  const title = registering ? 'Crea tu cuenta' : requestingReset ? 'Recupera tu contraseña' : settingNewPassword ? 'Elige una contraseña nueva' : 'Inicia sesión'
+  const subtitle = registering ? 'Regístrate para solicitar y seguir tus reparaciones.' : requestingReset ? 'Te enviaremos un enlace para restablecerla.' : settingNewPassword ? 'Usa al menos 8 caracteres para proteger tu cuenta.' : 'Accede a tus servicios y conversaciones.'
+  const passwordFields = requestingReset ? '' : `${passwordInput('auth-password','password',settingNewPassword ? 'Nueva contraseña' : 'Contraseña',registering || settingNewPassword ? 'new-password' : 'current-password')}${registering || settingNewPassword ? passwordInput('auth-confirm-password','confirm_password','Confirmar contraseña','new-password') : ''}`
+  const extraFields = registering ? `<div class="auth-name-hint">Completa tu nombre, el de tu empresa o ambos.</div><label class="form-label">Nombre completo <span class="optional-label">opcional</span><input class="form-input" name="full_name" autocomplete="name" minlength="2" placeholder="Tu nombre"></label><label class="form-label">Nombre de empresa <span class="optional-label">opcional</span><input class="form-input" name="company_name" autocomplete="organization" maxlength="120" placeholder="Tu empresa"></label><label class="form-label">Teléfono<input class="form-input" name="phone" type="tel" autocomplete="tel" required maxlength="30" placeholder="Tu teléfono de contacto"></label><label class="form-label">Dirección <span class="optional-label">opcional</span><input class="form-input" name="address" autocomplete="street-address" maxlength="240" placeholder="Dirección de servicio"></label>` : ''
+  const currencyField = registering ? `<label class="form-label">Moneda de tu perfil<select class="form-input" name="currency">${currencyOptions.replace('value="EUR"', 'value="EUR" selected')}</select><small class="field-hint">La usaremos en tus cotizaciones y recibos.</small></label>` : ''
+  const switchLabel = registering ? '¿Ya tienes una cuenta? Inicia sesión' : login || requestingReset ? '¿Eres nuevo? Crea una cuenta' : 'Volver a iniciar sesión'
+  document.querySelector('#app').innerHTML = `<main class="auth-layout"><section class="auth-card"><a class="brand auth-brand" href="#">${logoMark()}<span class="brand-name">${escapeHtml(state.brand)}<small>PORTAL DE SERVICIO</small></span></a><div class="auth-heading"><span class="eyebrow">${registering ? 'NUEVA CUENTA' : requestingReset || settingNewPassword ? 'RECUPERACIÓN DE CUENTA' : 'BIENVENIDO DE NUEVO'}</span><h1>${title}</h1><p>${subtitle}</p></div><form class="auth-form" id="auth-form">${extraFields}<label class="form-label">Correo electrónico<input class="form-input" type="email" name="email" autocomplete="email" required placeholder="nombre@correo.com" ${settingNewPassword ? 'readonly value="' + escapeHtml(authSession?.user?.email || '') + '"' : ''}></label>${passwordFields}${currencyField}${authError ? `<div class="auth-feedback error">${escapeHtml(authError)}</div>` : ''}${authMessage ? `<div class="auth-feedback success">${escapeHtml(authMessage)}</div>` : ''}<button class="button primary auth-submit" type="submit" ${authBusy ? 'disabled' : ''}>${authBusy ? 'Un momento…' : registering ? 'Crear cuenta' : requestingReset ? 'Enviar enlace' : settingNewPassword ? 'Guardar contraseña' : 'Entrar'} ${icon('arrow',16)}</button></form>${login ? '<button class="auth-switch" data-auth-forgot>¿Olvidaste tu contraseña?</button>' : ''}<button class="auth-switch" data-auth-switch>${switchLabel}</button></section></main>`
+  document.querySelector('[data-auth-switch]')?.addEventListener('click', () => { authMode = registering || requestingReset || settingNewPassword ? 'login' : 'register'; authError = ''; authMessage = ''; renderAuthScreen() })
+  document.querySelector('[data-auth-forgot]')?.addEventListener('click', () => { authMode = 'recovery'; authError = ''; authMessage = ''; renderAuthScreen() })
   document.querySelectorAll('[data-toggle-password]').forEach(button => button.addEventListener('click', () => {
     const input = document.getElementById(button.dataset.togglePassword)
     if (!input) return
@@ -237,17 +247,25 @@ async function submitAuth(event) {
   event.preventDefault()
   if (authBusy) return
   const data = Object.fromEntries(new FormData(event.currentTarget))
-  if (authMode === 'register') {
-    if (!data.full_name.trim() && !data.company_name.trim()) { setAuthError('Escribe tu nombre o el nombre de tu empresa.'); return }
-    if (data.password !== data.confirm_password) { setAuthError('Las contraseñas no coinciden.'); return }
-    if (!data.phone.trim()) { setAuthError('El teléfono es obligatorio.'); return }
-  }
+  if (authMode === 'register' && !data.full_name.trim() && !data.company_name.trim()) { setAuthError('Escribe tu nombre o el nombre de tu empresa.'); return }
+  if (authMode === 'register' && !data.phone.trim()) { setAuthError('El teléfono es obligatorio.'); return }
+  if ((authMode === 'register' || authMode === 'update-password') && data.password !== data.confirm_password) { setAuthError('Las contraseñas no coinciden.'); return }
   event.currentTarget.querySelector('.auth-feedback.error')?.remove()
   authBusy = true; authError = ''; authMessage = ''
   const submitButton = event.currentTarget.querySelector('.auth-submit')
   submitButton.disabled = true; submitButton.textContent = 'Un momento…'
   try {
-    if (authMode === 'register') {
+    if (authMode === 'recovery') {
+      const { error } = await supabase.auth.resetPasswordForEmail(data.email.trim(), { redirectTo: window.location.origin })
+      if (error) throw error
+      authMode = 'login'; authMessage = 'Si existe una cuenta con ese correo, recibirás un enlace para restablecer la contraseña.'; authBusy = false; renderAuthScreen()
+    } else if (authMode === 'update-password') {
+      const { error } = await supabase.auth.updateUser({ password: data.password })
+      if (error) throw error
+      authMode = 'login'; authMessage = 'Contraseña actualizada. Ya puedes iniciar sesión.'; authBusy = false
+      await supabase.auth.signOut()
+      renderAuthScreen()
+    } else if (authMode === 'register') {
       const { data: result, error } = await supabase.auth.signUp({ email: data.email.trim(), password: data.password, options: { data: { full_name: data.full_name.trim(), company_name: data.company_name.trim(), phone: data.phone.trim(), address: data.address.trim(), currency: data.currency }, emailRedirectTo: window.location.origin } })
       if (error) throw error
       if (result.session) { await loadAuthProfile(result.session); authBusy = false; render() }
@@ -259,7 +277,12 @@ async function submitAuth(event) {
       authBusy = false
       render()
     }
-  } catch (error) { authBusy = false; setAuthError(error.message || 'No se pudo completar el acceso.'); const button=document.querySelector('.auth-submit'); if(button){button.disabled=false;button.innerHTML=`${authMode === 'register' ? 'Crear cuenta' : 'Entrar'} ${icon('arrow',16)}`} }
+  } catch (error) {
+    authBusy = false
+    setAuthError(error.message || 'No se pudo completar el acceso.')
+    const button=document.querySelector('.auth-submit')
+    if(button){button.disabled=false;button.innerHTML=`${authMode === 'register' ? 'Crear cuenta' : authMode === 'recovery' ? 'Enviar enlace' : authMode === 'update-password' ? 'Guardar contraseña' : 'Entrar'} ${icon('arrow',16)}`}
+  }
 }
 
 function renderAuthProblem() {
@@ -289,14 +312,16 @@ async function submitClientRequest(event) {
 
 async function initializeSupabaseAuth() {
   if (!supabaseConfigured) return
-  const { data, error } = await supabase.auth.getSession()
-  if (error) authError = error.message
-  if (data?.session) await loadAuthProfile(data.session)
   supabase.auth.onAuthStateChange((event, session) => {
+    if (event === 'PASSWORD_RECOVERY' && session) { authSession = session; authMode = 'update-password'; authError = ''; authMessage = ''; renderAuthScreen(); return }
     if (event === 'SIGNED_OUT' || !session) { authSession = null; authProfile = null; remoteServices = []; clientServices = []; authError = ''; render() }
     else if (event === 'TOKEN_REFRESHED') authSession = session
   })
-  render()
+  const { data, error } = await supabase.auth.getSession()
+  if (error) authError = error.message
+  if (data?.session) await loadAuthProfile(data.session)
+  if (authMode === 'update-password') renderAuthScreen()
+  else render()
 }
 
 function render() {
@@ -496,6 +521,12 @@ function receipt(item) { const win = window.open('', '_blank'); if (!win) return
 
 render()
 void initializeSupabaseAuth()
+
+if (import.meta.env.PROD && 'serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('/sw.js').catch(() => {})
+  })
+}
 
 
 
